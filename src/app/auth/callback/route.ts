@@ -1,5 +1,6 @@
 // src/app/auth/callback/route.ts
 import { createServerComponentClient } from "@/lib/supabase/server";
+import { verifyAndActivateUserAccess } from "@/lib/auth/verifyInvite";
 import { NextResponse } from "next/server";
 
 export async function GET(request: Request) {
@@ -9,9 +10,17 @@ export async function GET(request: Request) {
 
   if (code) {
     const supabase = await createServerComponentClient();
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) {
-      return NextResponse.redirect(`${origin}${next}`);
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+
+    if (!error && data.user) {
+      const { allowed } = await verifyAndActivateUserAccess(data.user);
+      if (allowed) {
+        return NextResponse.redirect(`${origin}${next}`);
+      }
+
+      // Not invited: sign out immediately and redirect to /auth/no-invite
+      await supabase.auth.signOut();
+      return NextResponse.redirect(`${origin}/auth/no-invite`);
     }
   }
 

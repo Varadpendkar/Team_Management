@@ -7,7 +7,7 @@ import { useAuthStore } from "@/stores/authStore";
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const { user, isLoading, isInitialized, initAuth, error } = useAuthStore();
+  const { user, currentTeam, membership, isLoading, isInitialized, initAuth, signOut, error } = useAuthStore();
 
   useEffect(() => {
     if (!isInitialized) {
@@ -16,10 +16,16 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   }, [isInitialized, initAuth]);
 
   useEffect(() => {
-    if (isInitialized && !isLoading && !user && !error) {
-      router.push("/auth");
+    if (isInitialized && !isLoading && !error) {
+      if (!user) {
+        router.push("/auth");
+      } else if (!membership || !currentTeam) {
+        signOut().then(() => {
+          router.push("/auth/no-invite");
+        });
+      }
     }
-  }, [isInitialized, isLoading, user, error, router]);
+  }, [isInitialized, isLoading, user, membership, currentTeam, error, router, signOut]);
 
   if (error) {
     return (
@@ -44,10 +50,9 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!user) {
+  if (!user || !membership || !currentTeam) {
     return null;
   }
 
-  // User is logged in — grant immediate access
   return <>{children}</>;
 }

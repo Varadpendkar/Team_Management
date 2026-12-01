@@ -71,128 +71,50 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         return;
       }
 
-      const email = user.email || "";
-      const fullName = user.user_metadata?.full_name || user.user_metadata?.name || email.split("@")[0];
-      const avatarUrl = user.user_metadata?.avatar_url || user.user_metadata?.picture || null;
+      // Fetch user's active team membership (no auto-create fallback)
+      const { data: userMembership, error: membershipError } = await supabase
+        .from("team_members")
+        .select("*, teams(*)")
+        .eq("user_id", user.id)
+        .eq("status", "active")
+        .order("created_at", { ascending: true })
+        .limit(1)
+        .maybeSingle();
 
-      const profileObj: Profile = {
-        id: user.id,
-        email,
-        full_name: fullName,
-        avatar_url: avatarUrl,
-        created_at: user.created_at || new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      };
-
-      set({ user, profile: profileObj });
-
-      // Try fetching profile from DB
-      try {
-        await supabase.from("profiles").upsert(profileObj);
-      } catch (e) {
-        // Ignore if schema not present yet
+      if (membershipError) {
+        throw membershipError;
       }
 
-      // Try fetching user's team membership from DB
-      let teamObj: Team | null = null;
-      let memberObj: TeamMember | null = null;
-      let allMembers: TeamMember[] = [];
+      if (!userMembership) {
+        set({
+          user,
+          profile: null,
+          currentTeam: null,
+          membership: null,
+          teamMembers: [],
+          isLoading: false,
+          isInitialized: true,
+        });
+        return;
+      }
 
-      try {
-        const { data: userMembership } = await supabase
+      const teamObj = (userMembership as any).teams as Team;
+
+      const [{ data: profileData }, { data: allMembers }] = await Promise.all([
+        supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+        supabase
           .from("team_members")
-          .select("*, teams(*)")
-          .eq("user_id", user.id)
-          .eq("status", "active")
-          .order("created_at", { ascending: true })
-          .limit(1)
-          .maybeSingle();
-
-        if (userMembership) {
-          teamObj = (userMembership as any).teams as Team;
-          memberObj = userMembership;
-
-          const { data: members } = await supabase
-            .from("team_members")
-            .select("*, profile:profiles(*)")
-            .eq("team_id", userMembership.team_id)
-            .order("created_at", { ascending: true });
-
-          if (members) allMembers = members as TeamMember[];
-        }
-      } catch (err) {
-        console.warn("DB team query failed, falling back to instant workspace:", err);
-      }
-
-      // If no membership found in DB yet, create or provide default workspace
-      if (!teamObj || !memberObj) {
-        try {
-          // Check if any team exists
-          const { data: existingTeams } = await supabase.from("teams").select("*").limit(1);
-          if (existingTeams && existingTeams.length > 0) {
-            teamObj = existingTeams[0];
-          } else {
-            const { data: newTeam } = await supabase
-              .from("teams")
-              .insert({ name: "BrandPulse Core" })
-              .select()
-              .single();
-            if (newTeam) teamObj = newTeam;
-          }
-
-          if (teamObj) {
-            const { data: newMember } = await supabase
-              .from("team_members")
-              .upsert({
-                team_id: teamObj.id,
-                user_id: user.id,
-                email,
-                role: "admin",
-                status: "active",
-              })
-              .select("*, teams(*)")
-              .single();
-
-            if (newMember) memberObj = newMember;
-          }
-        } catch (dbErr) {
-          console.warn("Could not insert team member to DB:", dbErr);
-        }
-      }
-
-      // Fallback workspace guarantee so user is never blocked
-      if (!teamObj) {
-        teamObj = {
-          id: "00000000-0000-0000-0000-000000000001",
-          name: "BrandPulse Core",
-          created_at: new Date().toISOString(),
-        };
-      }
-
-      if (!memberObj) {
-        memberObj = {
-          id: "00000000-0000-0000-0000-000000000001",
-          team_id: teamObj.id,
-          user_id: user.id,
-          email,
-          role: "admin",
-          status: "active",
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-          profile: profileObj,
-        };
-      }
-
-      if (allMembers.length === 0) {
-        allMembers = [memberObj];
-      }
+          .select("*, profile:profiles(*)")
+          .eq("team_id", userMembership.team_id)
+          .order("created_at", { ascending: true }),
+      ]);
 
       set({
         user,
-        profile: profileObj,
-        currentTeam: teamObj,
-        membership: memberObj,
-        teamMembers: allMembers,
+        profile: (profileData as Profile) || null,
+        currentTeam: teamObj || null,
+        membership: userMembership,
+        teamMembers: (allMembers as TeamMember[]) || [],
         isLoading: false,
         isInitialized: true,
       });
