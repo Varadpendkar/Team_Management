@@ -2,64 +2,101 @@
 "use client";
 
 import React from "react";
+import { motion, useReducedMotion } from "framer-motion";
+import { Calendar, Play, GripVertical } from "lucide-react";
 import { Task } from "@/lib/types/database";
 import { Avatar } from "@/components/common/Avatar";
 import { Badge } from "@/components/common/Badge";
+import { Tooltip } from "@/components/common/Tooltip";
 import { formatDate } from "@/lib/utils";
-import { Calendar, Play, CheckCircle2 } from "lucide-react";
 import { useAnalyticsStore } from "@/stores/analyticsStore";
 
 interface TaskCardProps {
   task: Task;
+  isDragging?: boolean;
   onSelect: (task: Task) => void;
   onDragStart: (e: React.DragEvent, task: Task) => void;
+  onDragEnd?: (e: React.DragEvent) => void;
   onDragOver: (e: React.DragEvent, task: Task) => void;
 }
 
-export function TaskCard({ task, onSelect, onDragStart, onDragOver }: TaskCardProps) {
+export function TaskCard({
+  task,
+  isDragging = false,
+  onSelect,
+  onDragStart,
+  onDragEnd,
+  onDragOver,
+}: TaskCardProps) {
   const { startTimer } = useAnalyticsStore();
+  const prefersReducedMotion = useReducedMotion();
 
-  const isOverdue = task.deadline && new Date(task.deadline).getTime() < Date.now() && task.status !== "done";
+  const isOverdue =
+    task.deadline &&
+    new Date(task.deadline).getTime() < Date.now() &&
+    task.status !== "done";
 
   return (
-    <div
+    <motion.div
+      layout={!prefersReducedMotion}
+      transition={{ duration: prefersReducedMotion ? 0 : 0.18, ease: "easeOut" }}
       draggable
-      onDragStart={(e) => onDragStart(e, task)}
-      onDragOver={(e) => onDragOver(e, task)}
+      onDragStart={(e) => onDragStart(e as unknown as React.DragEvent, task)}
+      onDragEnd={(e) => onDragEnd?.(e as unknown as React.DragEvent)}
+      onDragOver={(e) => onDragOver(e as unknown as React.DragEvent, task)}
       onClick={() => onSelect(task)}
-      className="bg-surface-elevated hover:bg-surface-hover border border-border rounded p-3 cursor-grab active:cursor-grabbing transition-all select-none group relative"
+      className={`bg-surface-elevated hover:bg-surface-hover border border-border rounded p-3 cursor-grab active:cursor-grabbing motion-fast select-none group relative ${
+        isDragging ? "opacity-50 scale-[0.98] border-brand-teal/60" : "opacity-100"
+      }`}
     >
-      {/* Project badge */}
-      {task.project && (
-        <div className="mb-1.5 flex items-center justify-between">
-          <span className="text-[10px] font-medium text-muted-foreground truncate uppercase tracking-wider">
-            {task.project.name}
-          </span>
-          {task.actual_hours > 0 && (
-            <span className="text-[10px] font-mono text-muted-foreground">
-              {task.actual_hours}h
+      {/* Project badge & drag handle */}
+      <div className="mb-1.5 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1 min-w-0">
+          <Tooltip label="Drag to reorder or move">
+            <span
+              tabIndex={0}
+              aria-label="Drag handle"
+              className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-muted-foreground hover:text-foreground min-w-[20px] min-h-[24px] flex items-center justify-center rounded motion-fast focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-teal"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <GripVertical className="w-3 h-3" />
+            </span>
+          </Tooltip>
+          {task.project && (
+            <span className="text-[10px] font-medium text-muted-foreground/80 truncate uppercase tracking-wider">
+              {task.project.name}
             </span>
           )}
         </div>
-      )}
 
-      {/* Task title */}
-      <h4 className="text-xs font-medium text-foreground mb-2.5 leading-snug">
+        {task.actual_hours > 0 && (
+          <span className="text-[10px] font-mono text-muted-foreground/80 shrink-0">
+            {task.actual_hours}h
+          </span>
+        )}
+      </div>
+
+      {/* Task title (visually dominant) */}
+      <h4 className="text-[13px] font-medium text-foreground mb-2.5 leading-snug">
         {task.title}
       </h4>
 
       {/* Footer: Assignee, Deadline & Quick Timer */}
       <div className="flex items-center justify-between pt-2 border-t border-border/40 text-[10px]">
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 min-w-0">
           {task.assignee ? (
-            <div className="flex items-center gap-1.5" title={task.assignee.full_name || task.assignee.email}>
+            <div
+              className="flex items-center gap-1.5 min-w-0"
+              title={task.assignee.full_name || task.assignee.email}
+            >
               <Avatar
                 name={task.assignee.full_name || task.assignee.email}
                 src={task.assignee.avatar_url}
                 size="xs"
               />
               <span className="text-muted-foreground truncate max-w-[80px]">
-                {task.assignee.full_name?.split(" ")[0] || task.assignee.email.split("@")[0]}
+                {task.assignee.full_name?.split(" ")[0] ||
+                  task.assignee.email.split("@")[0]}
               </span>
             </div>
           ) : (
@@ -67,7 +104,7 @@ export function TaskCard({ task, onSelect, onDragStart, onDragOver }: TaskCardPr
           )}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1">
           {task.deadline && (
             <Badge
               variant={isOverdue ? "danger" : "default"}
@@ -79,19 +116,21 @@ export function TaskCard({ task, onSelect, onDragStart, onDragOver }: TaskCardPr
             </Badge>
           )}
 
-          {/* Quick Focus Timer Button */}
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              startTimer(task.id, task.title);
-            }}
-            title="Start focus timer on this task"
-            className="opacity-0 group-hover:opacity-100 p-1 hover:bg-surface rounded text-brand-teal transition-opacity"
-          >
-            <Play className="w-3 h-3" />
-          </button>
+          <Tooltip label="Start focus timer">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                startTimer(task.id, task.title);
+              }}
+              aria-label="Start focus timer on this task"
+              className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 min-w-[32px] min-h-[32px] flex items-center justify-center hover:bg-surface rounded text-brand-teal motion-fast focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-teal"
+            >
+              <Play className="w-3.5 h-3.5" />
+            </button>
+          </Tooltip>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }

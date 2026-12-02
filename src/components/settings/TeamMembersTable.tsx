@@ -2,9 +2,11 @@
 "use client";
 
 import React from "react";
+import { toast } from "sonner";
 import { useAuthStore } from "@/stores/authStore";
 import { Avatar } from "@/components/common/Avatar";
 import { Badge } from "@/components/common/Badge";
+import { Tooltip } from "@/components/common/Tooltip";
 import { formatDate } from "@/lib/utils";
 import { UserRole } from "@/lib/types/database";
 import { Trash2, Shield, UserCheck, Eye, Mail } from "lucide-react";
@@ -15,13 +17,23 @@ export function TeamMembersTable() {
 
   const handleRoleChange = async (memberId: string, newRole: UserRole) => {
     if (!isAdmin) return;
-    await updateMemberRole(memberId, newRole);
+    const res = await updateMemberRole(memberId, newRole);
+    if (!res.success) {
+      toast.error(res.error || "Failed to update role");
+    } else {
+      toast.success(`Role updated to ${newRole.replace("_", " ")}`);
+    }
   };
 
   const handleRemove = async (memberId: string, memberEmail: string) => {
     if (!isAdmin) return;
     if (confirm(`Are you sure you want to remove ${memberEmail} from the workspace?`)) {
-      await removeMember(memberId);
+      const res = await removeMember(memberId);
+      if (!res.success) {
+        toast.error(res.error || "Failed to remove member");
+      } else {
+        toast.success(`Removed ${memberEmail}`);
+      }
     }
   };
 
@@ -112,13 +124,16 @@ export function TeamMembersTable() {
                   {isAdmin && (
                     <td className="py-3 px-4 text-right">
                       {!isCurrentUser && (
-                        <button
-                          onClick={() => handleRemove(member.id, member.email)}
-                          title="Remove from team"
-                          className="p-1 hover:bg-surface rounded text-muted-foreground hover:text-red-400 transition-colors"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        <Tooltip label="Remove from team">
+                          <button
+                            type="button"
+                            onClick={() => handleRemove(member.id, member.email)}
+                            aria-label={`Remove ${member.email} from team`}
+                            className="min-w-[32px] min-h-[32px] inline-flex items-center justify-center hover:bg-surface rounded text-muted-foreground hover:text-red-400 motion-fast focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-teal"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </Tooltip>
                       )}
                     </td>
                   )}

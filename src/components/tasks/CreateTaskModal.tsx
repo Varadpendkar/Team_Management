@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { toast } from "sonner";
 import { Modal } from "@/components/common/Modal";
 import { useTaskStore } from "@/stores/taskStore";
 import { useGoalStore } from "@/stores/goalStore";
@@ -41,7 +42,7 @@ export function CreateTaskModal({ isOpen, onClose, defaultStatus = "todo" }: Cre
     if (!projectId || !title.trim()) return;
 
     setIsSubmitting(true);
-    await createTask({
+    const res = await createTask({
       project_id: projectId,
       goal_id: goalId || null,
       title: title.trim(),
@@ -54,14 +55,19 @@ export function CreateTaskModal({ isOpen, onClose, defaultStatus = "todo" }: Cre
       actual_hours: 0,
     });
 
-    setGoalId("");
+    setIsSubmitting(false);
+    if (!res.success) {
+      toast.error(res.error || "Failed to create task");
+      return;
+    }
 
+    toast.success("Task created");
+    setGoalId("");
     setTitle("");
     setDescription("");
     setExpectedOutcome("");
     setFeedbackCriteria("");
     setDeadline("");
-    setIsSubmitting(false);
     onClose();
   };
 

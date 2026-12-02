@@ -2,7 +2,9 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { toast } from "sonner";
 import { Task, TaskStatus } from "@/lib/types/database";
+import { Tooltip } from "@/components/common/Tooltip";
 import { useTaskStore } from "@/stores/taskStore";
 import { useGoalStore } from "@/stores/goalStore";
 import { useAuthStore } from "@/stores/authStore";
@@ -52,7 +54,7 @@ export function TaskDetailDrawer({ task, onClose }: TaskDetailDrawerProps) {
   const handleSave = async () => {
     if (!canEdit) return;
     setIsSaving(true);
-    await updateTask(task.id, {
+    const res = await updateTask(task.id, {
       title,
       description,
       expected_outcome: expectedOutcome,
@@ -64,11 +66,21 @@ export function TaskDetailDrawer({ task, onClose }: TaskDetailDrawerProps) {
       actual_hours: Number(actualHours),
     });
     setIsSaving(false);
+    if (!res.success) {
+      toast.error(res.error || "Failed to update task");
+      return;
+    }
+    toast.success("Task updated");
   };
 
   const handleDelete = async () => {
     if (confirm("Are you sure you want to delete this task?")) {
-      await deleteTask(task.id);
+      const res = await deleteTask(task.id);
+      if (!res.success) {
+        toast.error(res.error || "Failed to delete task");
+        return;
+      }
+      toast.success("Task deleted");
       onClose();
     }
   };

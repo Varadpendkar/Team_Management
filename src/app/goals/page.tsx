@@ -39,7 +39,7 @@ export default function GoalsPage() {
         </div>
 
         {/* Goal Tree */}
-        <GoalTree />
+        <GoalTree onCreateFirstGoal={() => setIsAddOpen(true)} />
 
         {/* Add Goal Modal */}
         <GoalModal isOpen={isAddOpen} onClose={() => setIsAddOpen(false)} />

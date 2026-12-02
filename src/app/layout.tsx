@@ -1,5 +1,6 @@
 // src/app/layout.tsx
 import type { Metadata } from "next";
+import { Toaster } from "sonner";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -19,6 +20,22 @@ export default function RootLayout({
         style={{ backgroundColor: "#0C0D0E", color: "#F4F4F5" }}
       >
         {children}
+        <Toaster
+          theme="dark"
+          position="bottom-right"
+          toastOptions={{
+            style: {
+              background: "#141518",
+              color: "#F4F4F5",
+              border: "1px solid #23252A",
+              fontSize: "12px",
+            },
+            classNames: {
+              success: "!border-[#14B8A6]/40",
+              error: "!border-red-800/60",
+            },
+          }}
+        />
       </body>
     </html>
   );

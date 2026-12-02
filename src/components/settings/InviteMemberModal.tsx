@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { toast } from "sonner";
 import { Modal } from "@/components/common/Modal";
 import { useAuthStore } from "@/stores/authStore";
 import { UserRole } from "@/lib/types/database";
@@ -29,14 +30,18 @@ export function InviteMemberModal({ isOpen, onClose }: InviteMemberModalProps) {
 
     const res = await inviteMember(email.trim(), role);
     if (!res.success) {
-      setErrorMsg(res.error || "Failed to invite teammate");
+      const msg = res.error || "Failed to invite teammate";
+      setErrorMsg(msg);
+      toast.error(msg);
     } else {
-      setSuccessMsg(res.message || "Invitation sent! Teammate can now sign in.");
+      const msg = res.message || "Invitation sent! Teammate can now sign in.";
+      setSuccessMsg(msg);
+      toast.success(msg);
       setEmail("");
       setTimeout(() => {
         onClose();
         setSuccessMsg(null);
-      }, 1500);
+      }, 1200);
     }
     setIsSubmitting(false);
   };

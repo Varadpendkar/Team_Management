@@ -2,9 +2,11 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import { MeetingBlockEditor } from "@/components/meetings/MeetingBlockEditor";
 import { ActionItemsList } from "@/components/meetings/ActionItemsList";
+import { EmptyState } from "@/components/common/EmptyState";
 import { useMeetingStore } from "@/stores/meetingStore";
 import { useAuthStore } from "@/stores/authStore";
 import { formatDate } from "@/lib/utils";
@@ -34,9 +36,14 @@ export default function MeetingsPage() {
     if (!currentTeam || !meetingTitle.trim()) return;
 
     setIsSubmitting(true);
-    await createMeeting(currentTeam.id, meetingTitle.trim());
-    setMeetingTitle("");
+    const res = await createMeeting(currentTeam.id, meetingTitle.trim());
     setIsSubmitting(false);
+    if (!res.success) {
+      toast.error(res.error || "Failed to create meeting");
+      return;
+    }
+    toast.success("Meeting created");
+    setMeetingTitle("");
     setIsCreateOpen(false);
   };
 
@@ -75,9 +82,14 @@ export default function MeetingsPage() {
 
             <div className="flex-1 space-y-1.5 overflow-y-auto">
               {meetings.length === 0 ? (
-                <div className="text-center py-10 text-xs text-muted-foreground/60">
-                  No meetings recorded.
-                </div>
+                <EmptyState
+                  compact
+                  icon={Calendar}
+                  title="No meetings recorded"
+                  description="Capture team sync agendas, decision blocks, and action items."
+                  actionLabel={canEdit ? "Schedule first meeting" : undefined}
+                  onAction={canEdit ? () => setIsCreateOpen(true) : undefined}
+                />
               ) : (
                 meetings.map((m) => {
                   const isSelected = selectedMeeting?.id === m.id;
@@ -86,7 +98,7 @@ export default function MeetingsPage() {
                     <button
                       key={m.id}
                       onClick={() => setSelectedMeetingId(m.id)}
-                      className={`w-full text-left p-3 rounded-lg border transition-all ${
+                      className={`w-full text-left p-3 rounded-lg border motion-fast ${
                         isSelected
                           ? "bg-surface-elevated border-brand-teal text-foreground"
                           : "bg-surface-subtle border-border/60 hover:bg-surface-elevated/60 text-muted-foreground hover:text-foreground"

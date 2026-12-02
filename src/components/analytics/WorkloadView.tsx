@@ -6,6 +6,7 @@ import { useTaskStore } from "@/stores/taskStore";
 import { useAuthStore } from "@/stores/authStore";
 import { Avatar } from "@/components/common/Avatar";
 import { Badge } from "@/components/common/Badge";
+import { CountUp } from "@/components/common/CountUp";
 import { CheckCircle2, Clock, Calendar } from "lucide-react";
 
 export function WorkloadView() {
@@ -65,7 +66,9 @@ export function WorkloadView() {
                   </td>
 
                   <td className="py-3">
-                    <span className="font-mono font-medium text-foreground">{activeCount} tasks</span>
+                    <span className="font-mono font-medium text-foreground">
+                      <CountUp value={activeCount} /> tasks
+                    </span>
                   </td>
 
                   <td className="py-3">
@@ -79,7 +82,9 @@ export function WorkloadView() {
                   </td>
 
                   <td className="py-3">
-                    <span className="font-mono text-muted-foreground">{totalHours}h</span>
+                    <span className="font-mono text-muted-foreground">
+                      <CountUp value={totalHours} decimals={totalHours % 1 === 0 ? 0 : 1} suffix="h" />
+                    </span>
                   </td>
 
                   <td className="py-3">

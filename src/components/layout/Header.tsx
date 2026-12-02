@@ -3,10 +3,11 @@
 
 import React, { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { Play, Pause, Square, LogOut, Timer } from "lucide-react";
+import { Play, Pause, Square, LogOut, Timer, Search } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
 import { useAnalyticsStore } from "@/stores/analyticsStore";
 import { Avatar } from "@/components/common/Avatar";
+import { Tooltip } from "@/components/common/Tooltip";
 import { formatDuration } from "@/lib/utils";
 
 export function Header() {
@@ -49,10 +50,22 @@ export function Header() {
         </h1>
       </div>
 
-      {/* Right controls: Focus Timer & User Menu */}
-      <div className="flex items-center gap-4">
+      {/* Right controls: Command Palette, Focus Timer & User Menu */}
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event("open-command-palette"))}
+          className="hidden sm:flex items-center gap-2 px-2.5 py-1.5 rounded bg-surface-elevated hover:bg-surface-hover border border-border text-xs text-muted-foreground hover:text-foreground motion-fast focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-teal"
+        >
+          <Search className="w-3.5 h-3.5" />
+          <span>Quick Search</span>
+          <kbd className="text-[10px] font-mono bg-surface border border-border px-1.5 py-0.5 rounded ml-1">
+            ⌘K
+          </kbd>
+        </button>
+
         {/* Global Focus Timer Widget */}
-        <div className="hidden sm:flex items-center gap-2 px-2.5 py-1.5 rounded bg-surface-elevated border border-border text-xs">
+        <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded bg-surface-elevated border border-border text-xs">
           <Timer className="w-3.5 h-3.5 text-brand-teal" />
           <span className="font-mono font-medium text-foreground min-w-[50px]">
             {formatDuration(timer.elapsedSeconds)}
@@ -66,43 +79,41 @@ export function Header() {
 
           <div className="flex items-center gap-1 ml-1">
             {timer.isRunning ? (
-              <button
-                onClick={pauseTimer}
-                title="Pause Focus Session"
-                className="p-1 hover:bg-surface-hover rounded text-brand-amber transition-colors"
-              >
-                <Pause className="w-3 h-3" />
-              </button>
-            ) : timer.elapsedSeconds > 0 ? (
-              <button
-                onClick={resumeTimer}
-                title="Resume Focus Session"
-                className="p-1 hover:bg-surface-hover rounded text-brand-teal transition-colors"
-              >
-                <Play className="w-3 h-3" />
-              </button>
+              <Tooltip label="Pause Focus Session" side="bottom">
+                <button
+                  onClick={pauseTimer}
+                  aria-label="Pause Focus Session"
+                  className="min-w-[28px] min-h-[28px] flex items-center justify-center hover:bg-surface-hover rounded text-brand-amber motion-fast focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-teal"
+                >
+                  <Pause className="w-3 h-3" />
+                </button>
+              </Tooltip>
             ) : (
-              <button
-                onClick={() => resumeTimer()}
-                title="Start Focus Timer"
-                className="p-1 hover:bg-surface-hover rounded text-brand-teal transition-colors"
-              >
-                <Play className="w-3 h-3" />
-              </button>
+              <Tooltip label={timer.elapsedSeconds > 0 ? "Resume Focus Session" : "Start Focus Timer"} side="bottom">
+                <button
+                  onClick={() => resumeTimer()}
+                  aria-label={timer.elapsedSeconds > 0 ? "Resume Focus Session" : "Start Focus Timer"}
+                  className="min-w-[28px] min-h-[28px] flex items-center justify-center hover:bg-surface-hover rounded text-brand-teal motion-fast focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-teal"
+                >
+                  <Play className="w-3 h-3" />
+                </button>
+              </Tooltip>
             )}
 
             {timer.elapsedSeconds > 0 && (
-              <button
-                onClick={() => {
-                  if (user) {
-                    stopAndSaveTimer(user.id);
-                  }
-                }}
-                title="Save Focus Session"
-                className="p-1 hover:bg-surface-hover rounded text-red-400 transition-colors"
-              >
-                <Square className="w-3 h-3" />
-              </button>
+              <Tooltip label="Stop & Save Focus Session" side="bottom">
+                <button
+                  onClick={() => {
+                    if (user) {
+                      stopAndSaveTimer(user.id);
+                    }
+                  }}
+                  aria-label="Save Focus Session"
+                  className="min-w-[28px] min-h-[28px] flex items-center justify-center hover:bg-surface-hover rounded text-red-400 motion-fast focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-teal"
+                >
+                  <Square className="w-3 h-3" />
+                </button>
+              </Tooltip>
             )}
           </div>
         </div>
@@ -123,13 +134,15 @@ export function Header() {
             </span>
           </div>
 
-          <button
-            onClick={() => signOut()}
-            title="Sign Out"
-            className="text-muted-foreground hover:text-foreground p-1.5 rounded hover:bg-surface-elevated transition-colors"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-          </button>
+          <Tooltip label="Sign Out" side="bottom">
+            <button
+              onClick={() => signOut()}
+              aria-label="Sign Out"
+              className="text-muted-foreground hover:text-foreground min-w-[32px] min-h-[32px] flex items-center justify-center rounded hover:bg-surface-elevated motion-fast focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-teal"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
+          </Tooltip>
         </div>
       </div>
     </header>

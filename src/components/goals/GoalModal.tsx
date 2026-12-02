@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { toast } from "sonner";
 import { Modal } from "@/components/common/Modal";
 import { useGoalStore } from "@/stores/goalStore";
 import { useAuthStore } from "@/stores/authStore";
@@ -71,9 +72,12 @@ export function GoalModal({ isOpen, onClose, initialGoal }: GoalModalProps) {
 
     setIsSubmitting(false);
     if (!res.success) {
-      setErrorMsg(res.error || "Failed to save goal");
+      const msg = res.error || "Failed to save goal";
+      setErrorMsg(msg);
+      toast.error(msg);
       return;
     }
+    toast.success(initialGoal && initialGoal.id ? "Goal updated" : "Goal created");
     onClose();
   };
 

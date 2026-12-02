@@ -99,11 +99,17 @@ export default function ResourcesPage() {
               <h3 className="text-xs font-semibold text-foreground mb-3 uppercase tracking-wider">
                 All Knowledge Nodes ({resources.length})
               </h3>
-              <ResourceGrid onEditResource={(res) => setEditingResource(res)} />
+              <ResourceGrid
+                onEditResource={(res) => setEditingResource(res)}
+                onAddResource={() => setIsAddOpen(true)}
+              />
             </div>
           </div>
         ) : (
-          <ResourceGrid onEditResource={(res) => setEditingResource(res)} />
+          <ResourceGrid
+            onEditResource={(res) => setEditingResource(res)}
+            onAddResource={() => setIsAddOpen(true)}
+          />
         )}
 
         {/* Create / Edit Modals */}

@@ -7,6 +7,8 @@ import { useActivityStore } from "@/stores/activityStore";
 import { useAuthStore } from "@/stores/authStore";
 import { Avatar } from "@/components/common/Avatar";
 import { Badge } from "@/components/common/Badge";
+import { Skeleton } from "@/components/common/Skeleton";
+import { EmptyState } from "@/components/common/EmptyState";
 import { formatRelativeTime, formatDate } from "@/lib/utils";
 import {
   Activity,
@@ -128,14 +130,18 @@ export default function ActivityPage() {
         {/* Activity Feed Container */}
         <div className="bg-surface border border-border rounded-lg divide-y divide-border/40">
           {isLoading && activities.length === 0 ? (
-            <div className="py-16 text-center text-xs text-muted-foreground">
-              <div className="w-5 h-5 border-2 border-brand-teal border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-              Loading activities...
+            <div className="p-4 space-y-3">
+              <Skeleton className="h-16 w-full" />
+              <Skeleton className="h-16 w-full" />
+              <Skeleton className="h-16 w-full" />
             </div>
           ) : activities.length === 0 ? (
-            <div className="py-16 text-center text-xs text-muted-foreground/60">
-              No activity logs match the selected filters.
-            </div>
+            <EmptyState
+              icon={Activity}
+              title="No activity logs yet"
+              description="Database triggers automatically record activity when tasks, goals, or resources are created or updated."
+              className="border-0 rounded-none"
+            />
           ) : (
             activities.map((log) => {
               const userName = log.user?.full_name || log.user?.email?.split("@")[0] || "Teammate";

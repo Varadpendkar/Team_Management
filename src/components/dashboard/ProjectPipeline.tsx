@@ -2,11 +2,15 @@
 "use client";
 
 import React, { useState } from "react";
+import { toast } from "sonner";
+import { Plus, ArrowRight, ArrowLeft, FolderKanban } from "lucide-react";
 import { useTaskStore } from "@/stores/taskStore";
 import { useAuthStore } from "@/stores/authStore";
 import { Project, ProjectStatus } from "@/lib/types/database";
-import { Plus, ArrowRight, ArrowLeft, FolderKanban } from "lucide-react";
 import { Modal } from "@/components/common/Modal";
+import { Skeleton } from "@/components/common/Skeleton";
+import { CountUp } from "@/components/common/CountUp";
+import { Tooltip } from "@/components/common/Tooltip";
 
 const STAGES: { id: ProjectStatus; label: string; color: string }[] = [
   { id: "lead", label: "Lead", color: "border-muted-foreground/30" },
@@ -16,7 +20,8 @@ const STAGES: { id: ProjectStatus; label: string; color: string }[] = [
 ];
 
 export function ProjectPipeline() {
-  const { projects, tasks, updateProjectStatus, createProject } = useTaskStore();
+  const { projects, tasks, isLoading, updateProjectStatus, createProject } =
+    useTaskStore();
   const { currentTeam, membership } = useAuthStore();
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [newProjectName, setNewProjectName] = useState("");
@@ -24,14 +29,25 @@ export function ProjectPipeline() {
   const [newStage, setNewStage] = useState<ProjectStatus>("active");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const canEdit = membership?.role === "admin" || membership?.role === "member";
+  const canEdit =
+    membership?.role === "admin" || membership?.role === "member";
 
-  const handleMoveStage = async (project: Project, direction: "prev" | "next") => {
+  const handleMoveStage = async (
+    project: Project,
+    direction: "prev" | "next"
+  ) => {
     if (!canEdit) return;
     const currentIndex = STAGES.findIndex((s) => s.id === project.status);
-    const targetIndex = direction === "next" ? currentIndex + 1 : currentIndex - 1;
+    const targetIndex =
+      direction === "next" ? currentIndex + 1 : currentIndex - 1;
     if (targetIndex >= 0 && targetIndex < STAGES.length) {
-      await updateProjectStatus(project.id, STAGES[targetIndex].id);
+      const nextStage = STAGES[targetIndex];
+      const res = await updateProjectStatus(project.id, nextStage.id);
+      if (!res.success) {
+        toast.error(res.error || "Failed to update project stage");
+      } else {
+        toast.success(`Moved "${project.name}" to ${nextStage.label}`);
+      }
     }
   };
 
@@ -39,24 +55,39 @@ export function ProjectPipeline() {
     e.preventDefault();
     if (!currentTeam || !newProjectName.trim()) return;
     setIsSubmitting(true);
-    await createProject(currentTeam.id, newProjectName.trim(), newStage, newClientName.trim());
+    const res = await createProject(
+      currentTeam.id,
+      newProjectName.trim(),
+      newStage,
+      newClientName.trim()
+    );
+    setIsSubmitting(false);
+    if (!res.success) {
+      toast.error(res.error || "Failed to create project");
+      return;
+    }
+    toast.success("Project created");
     setNewProjectName("");
     setNewClientName("");
     setIsAddOpen(false);
-    setIsSubmitting(false);
   };
 
   return (
     <div className="bg-surface border border-border rounded-lg p-5">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h2 className="text-sm font-semibold text-foreground">Project Pipeline</h2>
-          <p className="text-xs text-muted-foreground">Client engagements moving across horizontal delivery stages</p>
+          <h2 className="text-sm font-semibold text-foreground">
+            Project Pipeline
+          </h2>
+          <p className="text-[11px] text-muted-foreground/80">
+            Client engagements moving across horizontal delivery stages
+          </p>
         </div>
         {canEdit && (
           <button
+            type="button"
             onClick={() => setIsAddOpen(true)}
-            className="flex items-center gap-1.5 bg-surface-elevated hover:bg-surface-hover border border-border text-foreground text-xs font-medium py-1.5 px-3 rounded transition-colors"
+            className="flex items-center gap-1.5 bg-surface-elevated hover:bg-surface-hover border border-border text-foreground text-xs font-medium py-1.5 px-3 rounded motion-fast"
           >
             <Plus className="w-3.5 h-3.5 text-brand-teal" />
             New Project
@@ -65,84 +96,117 @@ export function ProjectPipeline() {
       </div>
 
       {/* Horizontal Pipeline Stages */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-        {STAGES.map((stage, stageIdx) => {
-          const stageProjects = projects.filter((p) => p.status === stage.id);
+      {isLoading && projects.length === 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+          <Skeleton className="h-40 w-full" />
+          <Skeleton className="h-40 w-full" />
+          <Skeleton className="h-40 w-full" />
+          <Skeleton className="h-40 w-full" />
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+          {STAGES.map((stage, stageIdx) => {
+            const stageProjects = projects.filter(
+              (p) => p.status === stage.id
+            );
 
-          return (
-            <div
-              key={stage.id}
-              className={`bg-surface-subtle border ${stage.color} rounded p-3 flex flex-col min-h-[160px]`}
-            >
-              <div className="flex items-center justify-between pb-2 mb-2 border-b border-border/60">
-                <span className="text-xs font-medium text-foreground">{stage.label}</span>
-                <span className="text-[10px] bg-surface-elevated px-1.5 py-0.5 rounded text-muted-foreground font-mono">
-                  {stageProjects.length}
-                </span>
-              </div>
+            return (
+              <div
+                key={stage.id}
+                className={`bg-surface-subtle border ${stage.color} rounded p-3 flex flex-col min-h-[160px]`}
+              >
+                <div className="flex items-center justify-between pb-2 mb-2 border-b border-border/60">
+                  <span className="text-xs font-medium text-foreground">
+                    {stage.label}
+                  </span>
+                  <span className="text-[10px] bg-surface-elevated px-1.5 py-0.5 rounded text-muted-foreground/80 font-mono">
+                    <CountUp value={stageProjects.length} />
+                  </span>
+                </div>
 
-              <div className="flex-1 space-y-2 overflow-y-auto max-h-[300px]">
-                {stageProjects.length === 0 ? (
-                  <div className="h-20 flex items-center justify-center text-[11px] text-muted-foreground/50 border border-dashed border-border/50 rounded">
-                    No projects
-                  </div>
-                ) : (
-                  stageProjects.map((project) => {
-                    const projectTasks = tasks.filter((t) => t.project_id === project.id);
-                    const completedTasks = projectTasks.filter((t) => t.status === "done").length;
+                <div className="flex-1 space-y-2 overflow-y-auto max-h-[300px]">
+                  {stageProjects.length === 0 ? (
+                    <div className="h-20 flex items-center justify-center text-[11px] text-muted-foreground/50 border border-dashed border-border/50 rounded">
+                      No projects
+                    </div>
+                  ) : (
+                    stageProjects.map((project) => {
+                      const projectTasks = tasks.filter(
+                        (t) => t.project_id === project.id
+                      );
+                      const completedTasks = projectTasks.filter(
+                        (t) => t.status === "done"
+                      ).length;
 
-                    return (
-                      <div
-                        key={project.id}
-                        className="bg-surface-elevated border border-border rounded p-2.5 hover:border-border-strong transition-all group"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="text-xs font-semibold text-foreground truncate">{project.name}</p>
-                            {project.client_name && (
-                              <p className="text-[10px] text-muted-foreground truncate">
-                                Client: {project.client_name}
+                      return (
+                        <div
+                          key={project.id}
+                          className="bg-surface-elevated border border-border rounded p-2.5 hover:border-border-strong motion-fast group"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-[13px] font-semibold text-foreground truncate">
+                                {project.name}
                               </p>
-                            )}
-                          </div>
-                          <FolderKanban className="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-0.5" />
-                        </div>
-
-                        <div className="mt-3 pt-2 border-t border-border/40 flex items-center justify-between text-[10px] text-muted-foreground">
-                          <span>{projectTasks.length > 0 ? `${completedTasks}/${projectTasks.length} tasks` : "0 tasks"}</span>
-
-                          {canEdit && (
-                            <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100">
-                              {stageIdx > 0 && (
-                                <button
-                                  onClick={() => handleMoveStage(project, "prev")}
-                                  title="Move to previous stage"
-                                  className="p-1 hover:bg-surface rounded text-muted-foreground hover:text-foreground"
-                                >
-                                  <ArrowLeft className="w-2.5 h-2.5" />
-                                </button>
-                              )}
-                              {stageIdx < STAGES.length - 1 && (
-                                <button
-                                  onClick={() => handleMoveStage(project, "next")}
-                                  title="Move to next stage"
-                                  className="p-1 hover:bg-surface rounded text-muted-foreground hover:text-brand-teal"
-                                >
-                                  <ArrowRight className="w-2.5 h-2.5" />
-                                </button>
+                              {project.client_name && (
+                                <p className="text-[10px] text-muted-foreground/75 truncate">
+                                  Client: {project.client_name}
+                                </p>
                               )}
                             </div>
-                          )}
+                            <FolderKanban className="w-3.5 h-3.5 text-muted-foreground/70 shrink-0 mt-0.5" />
+                          </div>
+
+                          <div className="mt-2.5 pt-2 border-t border-border/40 flex items-center justify-between text-[10px] text-muted-foreground/80 font-mono">
+                            <span>
+                              {projectTasks.length > 0
+                                ? `${completedTasks}/${projectTasks.length} tasks`
+                                : "0 tasks"}
+                            </span>
+
+                            {canEdit && (
+                              <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 motion-fast">
+                                {stageIdx > 0 && (
+                                  <Tooltip label="Move to previous stage">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleMoveStage(project, "prev")
+                                      }
+                                      aria-label="Move to previous stage"
+                                      className="min-w-[28px] min-h-[28px] flex items-center justify-center hover:bg-surface rounded text-muted-foreground hover:text-foreground motion-fast focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-teal"
+                                    >
+                                      <ArrowLeft className="w-3 h-3" />
+                                    </button>
+                                  </Tooltip>
+                                )}
+                                {stageIdx < STAGES.length - 1 && (
+                                  <Tooltip label="Move to next stage">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleMoveStage(project, "next")
+                                      }
+                                      aria-label="Move to next stage"
+                                      className="min-w-[28px] min-h-[28px] flex items-center justify-center hover:bg-surface rounded text-muted-foreground hover:text-brand-teal motion-fast focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-teal"
+                                    >
+                                      <ArrowRight className="w-3 h-3" />
+                                    </button>
+                                  </Tooltip>
+                                )}
+                              </div>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })
-                )}
+                      );
+                    })
+                  )}
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Add Project Modal */}
       <Modal

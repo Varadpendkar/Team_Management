@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { toast } from "sonner";
 import { Modal } from "@/components/common/Modal";
 import { useResourceStore } from "@/stores/resourceStore";
 import { useAuthStore } from "@/stores/authStore";
@@ -112,9 +113,12 @@ export function ResourceModal({ isOpen, onClose, initialResource }: ResourceModa
 
     setIsSubmitting(false);
     if (!res.success) {
-      setErrorMsg(res.error || "Failed to save resource");
+      const msg = res.error || "Failed to save resource";
+      setErrorMsg(msg);
+      toast.error(msg);
       return;
     }
+    toast.success(initialResource && initialResource.id ? "Resource updated" : "Resource created");
     onClose();
   };
 

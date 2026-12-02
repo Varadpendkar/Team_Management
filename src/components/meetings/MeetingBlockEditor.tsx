@@ -2,7 +2,9 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { toast } from "sonner";
 import { Meeting, MeetingBlock } from "@/lib/types/database";
+import { Tooltip } from "@/components/common/Tooltip";
 import { useMeetingStore } from "@/stores/meetingStore";
 import { useAuthStore } from "@/stores/authStore";
 import { Plus, Trash2, ArrowUp, ArrowDown, Type, Heading, List } from "lucide-react";
@@ -59,8 +61,13 @@ export function MeetingBlockEditor({ meeting }: MeetingBlockEditorProps) {
   const handleSaveNotes = async () => {
     if (!canEdit) return;
     setIsSaving(true);
-    await updateMeetingNotes(meeting.id, blocks);
+    const res = await updateMeetingNotes(meeting.id, blocks);
     setIsSaving(false);
+    if (!res.success) {
+      toast.error(res.error || "Failed to save meeting notes");
+    } else {
+      toast.success("Meeting notes saved");
+    }
   };
 
   return (
@@ -151,27 +158,39 @@ export function MeetingBlockEditor({ meeting }: MeetingBlockEditorProps) {
 
               {/* Block Actions */}
               {canEdit && (
-                <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 pt-1">
-                  <button
-                    onClick={() => handleMoveBlock(index, "up")}
-                    disabled={index === 0}
-                    className="p-1 hover:bg-surface rounded text-muted-foreground hover:text-foreground disabled:opacity-20"
-                  >
-                    <ArrowUp className="w-3 h-3" />
-                  </button>
-                  <button
-                    onClick={() => handleMoveBlock(index, "down")}
-                    disabled={index === blocks.length - 1}
-                    className="p-1 hover:bg-surface rounded text-muted-foreground hover:text-foreground disabled:opacity-20"
-                  >
-                    <ArrowDown className="w-3 h-3" />
-                  </button>
-                  <button
-                    onClick={() => handleDeleteBlock(block.id)}
-                    className="p-1 hover:bg-surface rounded text-muted-foreground hover:text-red-400"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                  </button>
+                <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 motion-fast shrink-0 pt-0.5">
+                  <Tooltip label="Move block up">
+                    <button
+                      type="button"
+                      onClick={() => handleMoveBlock(index, "up")}
+                      disabled={index === 0}
+                      aria-label="Move block up"
+                      className="min-w-[32px] min-h-[32px] flex items-center justify-center hover:bg-surface rounded text-muted-foreground hover:text-foreground disabled:opacity-20 motion-fast focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-teal"
+                    >
+                      <ArrowUp className="w-3 h-3" />
+                    </button>
+                  </Tooltip>
+                  <Tooltip label="Move block down">
+                    <button
+                      type="button"
+                      onClick={() => handleMoveBlock(index, "down")}
+                      disabled={index === blocks.length - 1}
+                      aria-label="Move block down"
+                      className="min-w-[32px] min-h-[32px] flex items-center justify-center hover:bg-surface rounded text-muted-foreground hover:text-foreground disabled:opacity-20 motion-fast focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-teal"
+                    >
+                      <ArrowDown className="w-3 h-3" />
+                    </button>
+                  </Tooltip>
+                  <Tooltip label="Delete block">
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteBlock(block.id)}
+                      aria-label="Delete block"
+                      className="min-w-[32px] min-h-[32px] flex items-center justify-center hover:bg-surface rounded text-muted-foreground hover:text-red-400 motion-fast focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-teal"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </Tooltip>
                 </div>
               )}
             </div>
