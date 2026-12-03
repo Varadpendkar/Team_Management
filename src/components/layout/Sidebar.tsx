@@ -22,6 +22,7 @@ import {
 import { useAuthStore } from "@/stores/authStore";
 import { useUiStore } from "@/stores/uiStore";
 import { Badge } from "@/components/common/Badge";
+import { Logo } from "@/components/common/Logo";
 import { cn } from "@/lib/utils";
 
 export function Sidebar() {
@@ -52,9 +53,7 @@ export function Sidebar() {
       {/* Brand & Team Header */}
       <div className="h-14 border-b border-border flex items-center justify-between px-3.5">
         <div className="flex items-center gap-2.5 overflow-hidden">
-          <div className="w-7 h-7 rounded bg-brand-teal flex items-center justify-center font-bold text-black text-xs shrink-0">
-            BP
-          </div>
+          <Logo size={28} className="shrink-0" />
           {!isSidebarCollapsed && (
             <div className="flex flex-col min-w-0">
               <span className="text-xs font-semibold text-foreground truncate">

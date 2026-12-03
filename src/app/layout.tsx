@@ -6,6 +6,14 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "BrandPulse Tracker — Team Productivity & OKRs",
   description: "Multi-user team productivity, Kanban tasks, knowledge base and focus analytics for high-output teams.",
+  icons: {
+    icon: [
+      { url: "/favicon.ico" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+    ],
+    apple: "/apple-touch-icon.png",
+  },
+  manifest: "/site.webmanifest",
 };
 
 export default function RootLayout({

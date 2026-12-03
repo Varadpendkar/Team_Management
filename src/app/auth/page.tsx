@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 import { useAuthStore } from "@/stores/authStore";
+import { Logo } from "@/components/common/Logo";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -128,9 +129,7 @@ export default function AuthPage() {
       {/* Brand Header */}
       <div className="w-full max-w-sm mb-8 text-center">
         <div className="inline-flex items-center gap-2 mb-3">
-          <div className="w-8 h-8 rounded bg-brand-teal flex items-center justify-center font-bold text-black text-sm">
-            BP
-          </div>
+          <Logo size={32} />
           <span className="text-xl font-semibold tracking-tight">BrandPulse Tracker</span>
         </div>
         <p className="text-xs text-muted-foreground">
